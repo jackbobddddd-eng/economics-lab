@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Economics Lab — move the levers, watch the market</title>
+<meta name="description" content="An interactive economics playground: supply and demand, elasticities, price controls, taxes, trade and money, all live on canvas.">
+<style>
+  :root{
+    --bg:#0b0f14; --panel:#121821; --panel2:#18202b; --line:#243040;
+    --ink:#e8eef6; --dim:#8fa1b6; --accent:#4fd1c5; --accent2:#f6ad55;
+    --red:#fc8181; --green:#68d391; --blue:#63b3ed;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  @media (prefers-color-scheme: light){
+    :root{ --bg:#f7f9fc; --panel:#ffffff; --panel2:#eef2f8; --line:#d8e0ea;
+           --ink:#14202e; --dim:#5b6b7d; --accent:#0f766e; --accent2:#b45309;
+           --red:#c53030; --green:#276749; --blue:#2b6cb0; }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;line-height:1.5}
+  a{color:var(--accent)}
+  header{max-width:1180px;margin:0 auto;padding:34px 20px 8px}
+  .kicker{font:600 12px/1 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:clamp(28px,4.6vw,46px);line-height:1.08;margin:12px 0 8px;letter-spacing:-.02em}
+  header p{color:var(--dim);max-width:62ch;margin:0 0 18px}
+  nav{display:flex;gap:8px;flex-wrap:wrap;max-width:1180px;margin:0 auto;padding:0 20px 10px}
+  nav button{background:var(--panel);color:var(--dim);border:1px solid var(--line);border-radius:999px;
+    padding:8px 15px;font:600 13px/1 inherit;cursor:pointer;transition:.16s}
+  nav button:hover{color:var(--ink);border-color:var(--accent)}
+  nav button[aria-selected="true"]{background:var(--accent);color:#04120f;border-color:var(--accent)}
+  main{max-width:1180px;margin:0 auto;padding:10px 20px 70px}
+  section{display:none}
+  section.active{display:block;animation:fade .25s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,.9fr);gap:18px;align-items:start}
+  @media (max-width:880px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .card h2{margin:0 0 2px;font-size:17px;letter-spacing:-.01em}
+  .card .sub{color:var(--dim);font-size:13px;margin:0 0 12px}
+  canvas{width:100%;height:auto;display:block;border-radius:10px;background:var(--panel2);touch-action:none}
+  .controls{display:grid;gap:12px}
+  .ctl{display:grid;gap:4px}
+  .ctl label{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--dim)}
+  .ctl label b{color:var(--ink);font-family:var(--mono);font-weight:600}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:22px;background:transparent;cursor:pointer}
+  input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--line)}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-5px;
+    border-radius:50%;background:var(--accent);border:2px solid var(--panel);box-shadow:0 0 0 1px var(--accent)}
+  input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}
+  input[type=range]::-moz-range-thumb{width:14px;height:14px;border:2px solid var(--panel);border-radius:50%;background:var(--accent)}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+  .stat{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+  .stat span{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+  .stat b{font-family:var(--mono);font-size:16px}
+  .toggles{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .toggles button{background:var(--panel2);color:var(--dim);border:1px solid var(--line);border-radius:8px;
+    padding:6px 11px;font:600 12px/1 inherit;cursor:pointer}
+  .toggles button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#04120f}
+  .note{font-size:12.5px;color:var(--dim);border-left:2px solid var(--accent);padding:2px 0 2px 10px;margin:12px 0 0}
+  .quiz{display:grid;gap:10px;margin-top:12px}
+  .q{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px}
+  .q p{margin:0 0 8px;font-size:14px}
+  .q button{display:block;width:100%;text-align:left;margin:6px 0;background:var(--panel);border:1px solid var(--line);
+    color:var(--ink);border-radius:8px;padding:8px 10px;font:inherit;font-size:13.5px;cursor:pointer}
+  .q button:hover{border-color:var(--accent)}
+  .q button.ok{border-color:var(--green);color:var(--green)}
+  .q button.bad{border-color:var(--red);color:var(--red)}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right}
+  th:first-child,td:first-child{text-align:left}
+  th{color:var(--dim);font-weight:600;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase}
+  td.mono,th.mono{font-family:var(--mono)}
+  .pos{color:var(--green)} .neg{color:var(--red)}
+  footer{max-width:1180px;margin:0 auto;padding:0 20px 50px;color:var(--dim);font-size:12.5px}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--dim);margin-top:8px}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="kicker">Economics Lab</div>
+  <h1>Move the levers. Watch the market answer.</h1>
+  <p>Six working models of how prices, taxes, trade and money actually behave. Every slider is a real
+     parameter, every number on screen is computed from it, and the dashed lines show what the market was
+     doing before you touched anything.</p>
+</header>
+
+<nav role="tablist" aria-label="Models">
+  <button role="tab" aria-selected="true" data-tab="sd">1 · Supply &amp; demand</button>
+  <button role="tab" aria-selected="false" data-tab="tax">2 · Taxes &amp; elasticity</button>
+  <button role="tab" aria-selected="false" data-tab="price">3 · Price controls</button>
+  <button role="tab" aria-selected="false" data-tab="trade">4 · Comparative advantage</button>
+  <button role="tab" aria-selected="false" data-tab="money">5 · Inflation &amp; the Fed</button>
+  <button role="tab" aria-selected="false" data-tab="quiz">6 · Quiz</button>
+</nav>
+
+<main>
+
+<!-- 1. SUPPLY AND DEMAND -->
+<section id="sd" class="active">
+  <div class="grid">
+    <div class="card">
+      <h2>Market for coffee</h2>
+      <p class="sub">Shift demand or supply and read the new equilibrium. Dashed curves are the starting point.</p>
+      <canvas id="sdCanvas" width="900" height="520" aria-label="Supply and demand diagram"></canvas>
+      <div class="legend">
+        <span><i style="background:var(--blue)"></i>Demand</span>
+        <span><i style="background:var(--accent2)"></i>Supply</span>
+        <span><i style="background:var(--accent)"></i>Equilibrium</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="controls">
+        <div class="ctl"><label>Demand shift <b id="sdDemandOut">0</b></label>
+          <input type="range" id="sdDemand" min="-40" max="60" value="0"></div>
+        <div class="ctl"><label>Supply shift <b id="sdSupplyOut">0</b></label>
+          <input type="range" id="sdSupply" min="-40" max="60" value="0"></div>
+        <div class="ctl"><label>Demand steepness <b id="sdSlopeOut">1.0</b></label>
+          <input type="range" id="sdSlope" min="50" max="220" value="100"></div>
+      </div>
+      <div class="stats">
+        <div class="stat"><span>Price</span><b id="sdPrice">–</b></div>
+        <div class="stat"><span>Quantity</span><b id="sdQty">–</b></div>
+        <div class="stat"><span>Consumer surplus</span><b id="sdCS">–</b></div>
+        <div class="stat"><span>Producer surplus</span><b id="sdPS">–</b></div>
+      </div>
+      <p class="note">A demand shift moves buyers (incomes, tastes, substitutes); a supply shift moves sellers
+      (input costs, weather, technology). Notice that a demand rise lifts both price and quantity, while a supply
+      rise lifts quantity and cuts price.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 2. TAXES -->
+<section id="tax">
+  <div class="grid">
+    <div class="card">
+      <h2>Who really pays the tax?</h2>
+      <p class="sub">Put a tax on the good and watch the burden split between buyers and sellers.</p>
+      <canvas id="taxCanvas" width="900" height="520" aria-label="Tax incidence diagram"></canvas>
+      <div class="legend">
+        <span><i style="background:var(--blue)"></i>Demand</span>
+        <span><i style="background:var(--accent2)"></i>Supply</span>
+        <span><i style="background:var(--red)"></i>Deadweight loss</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="controls">
+        <div class="ctl"><label>Tax per unit <b id="taxOut">0</b></label>
+          <input type="range" id="tax" min="0" max="40" value="0"></div>
+        <div class="ctl"><label>Demand elasticity <b id="taxEdOut">1.0</b></label>
+          <input type="range" id="taxEd" min="30" max="200" value="100"></div>
+        <div class="ctl"><label>Supply elasticity <b id="taxEsOut">1.0</b></label>
+          <input type="range" id="taxEs" min="30" max="200" value="100"></div>
+      </div>
+      <div class="stats">
+        <div class="stat"><span>Buyers pay</span><b id="taxBuyer">–</b></div>
+        <div class="stat"><span>Sellers receive</span><b id="taxSeller">–</b></div>
+        <div class="stat"><span>Revenue</span><b id="taxRev">–</b></div>
+        <div class="stat"><span>Deadweight loss</span><b id="taxDwl">–</b></div>
+      </div>
+      <p class="note">The side that is <em>less</em> able to walk away bears more of the tax. Push demand
+      elasticity up and buyers escape; push supply elasticity up and sellers do.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3. PRICE CONTROLS -->
+<section id="price">
+  <div class="grid">
+    <div class="card">
+      <h2>Price ceilings and floors</h2>
+      <p class="sub">Drag the limit above or below the market price and see the gap it opens.</p>
+      <canvas id="pcCanvas" width="900" height="520" aria-label="Price control diagram"></canvas>
+      <div class="legend">
+        <span><i style="background:var(--blue)"></i>Demand</span>
+        <span><i style="background:var(--accent2)"></i>Supply</span>
+        <span><i style="background:var(--red)"></i>Shortage</span>
+        <span><i style="background:var(--green)"></i>Surplus</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="controls">
+        <div class="ctl"><label>Legal price <b id="pcOut">–</b></label>
+          <input type="range" id="pc" min="10" max="110" value="60"></div>
+      </div>
+      <div class="stats">
+        <div class="stat"><span>Market price</span><b id="pcMarket">–</b></div>
+        <div class="stat"><span>Quantity traded</span><b id="pcQty">–</b></div>
+        <div class="stat"><span>Shortage</span><b id="pcShort">–</b></div>
+        <div class="stat"><span>Surplus</span><b id="pcSurplus">–</b></div>
+      </div>
+      <p class="note">A ceiling below equilibrium (rent control) creates a shortage. A floor above it
+      (minimum wage, farm price supports) creates a surplus. Non-binding limits do nothing at all — that is
+      the part people forget.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 4. COMPARATIVE ADVANTAGE -->
+<section id="trade">
+  <div class="grid">
+    <div class="card">
+      <h2>Two countries, two goods</h2>
+      <p class="sub">Change how many hours each country needs per unit and see who should specialise in what.</p>
+      <canvas id="tradeCanvas" width="900" height="420" aria-label="Production possibility frontiers"></canvas>
+      <table>
+        <thead><tr><th>Good</th><th class="mono">North hours</th><th class="mono">South hours</th>
+          <th class="mono">North opportunity cost</th><th class="mono">South opportunity cost</th></tr></thead>
+        <tbody id="tradeTable"></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="controls">
+        <div class="ctl"><label>North: hours per cloth <b id="tNcOut">2</b></label>
+          <input type="range" id="tNc" min="1" max="10" value="2"></div>
+        <div class="ctl"><label>North: hours per wine <b id="tNwOut">4</b></label>
+          <input type="range" id="tNw" min="1" max="10" value="4"></div>
+        <div class="ctl"><label>South: hours per cloth <b id="tScOut">6</b></label>
+          <input type="range" id="tSc" min="1" max="10" value="6"></div>
+        <div class="ctl"><label>South: hours per wine <b id="tSwOut">3</b></label>
+          <input type="range" id="tSw" min="1" max="10" value="3"></div>
+        <div class="ctl"><label>Hours each country has <b id="tHOut">60</b></label>
+          <input type="range" id="tH" min="20" max="120" step="10" value="60"></div>
+      </div>
+      <div class="stats">
+        <div class="stat"><span>North specialises in</span><b id="tNorth">–</b></div>
+        <div class="stat"><span>South specialises in</span><b id="tSouth">–</b></div>
+        <div class="stat"><span>Total with trade</span><b id="tTrade">–</b></div>
+        <div class="stat"><span>Total without trade</span><b id="tNoTrade">–</b></div>
+      </div>
+      <p class="note">Comparative advantage compares <em>opportunity costs</em>, not raw productivity. One country
+      can be better at everything and still gain from trade, because the other is least-bad at something.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 5. MONEY -->
+<section id="money">
+  <div class="grid">
+    <div class="card">
+      <h2>Inflation and the policy rule</h2>
+      <p class="sub">A simple Taylor-rule economy. Shocks hit it; the central bank responds.</p>
+      <canvas id="moneyCanvas" width="900" height="460" aria-label="Inflation and output over time"></canvas>
+      <div class="legend">
+        <span><i style="background:var(--accent)"></i>Inflation</span>
+        <span><i style="background:var(--blue)"></i>Output gap</span>
+        <span><i style="background:var(--accent2)"></i>Policy rate</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="controls">
+        <div class="ctl"><label>Demand shock size <b id="mShockOut">2.0</b></label>
+          <input type="range" id="mShock" min="-4" max="6" step="0.5" value="2"></div>
+        <div class="ctl"><label>Policy response strength <b id="mRespOut">1.5</b></label>
+          <input type="range" id="mResp" min="0" max="3" step="0.1" value="1.5"></div>
+        <div class="ctl"><label>Inflation persistence <b id="mPersOut">0.7</b></label>
+          <input type="range" id="mPers" min="0" max="0.95" step="0.05" value="0.7"></div>
+      </div>
+      <div class="toggles">
+        <button id="mRun" aria-pressed="false">Run simulation</button>
+        <button id="mShockNow">Add a shock</button>
+        <button id="mReset">Reset</button>
+      </div>
+      <div class="stats">
+        <div class="stat"><span>Latest inflation</span><b id="mInfl">–</b></div>
+        <div class="stat"><span>Latest output gap</span><b id="mGap">–</b></div>
+        <div class="stat"><span>Peak inflation</span><b id="mPeak">–</b></div>
+        <div class="stat"><span>Periods to settle</span><b id="mSettle">–</b></div>
+      </div>
+      <p class="note">Weak response lets inflation linger; a strong response crushes it fast but swings output
+      hard. High persistence is the expensive case: expectations carry the shock forward on their own.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6. QUIZ -->
+<section id="quiz">
+  <div class="grid">
+    <div class="card">
+      <h2>Six questions, no penalty for guessing</h2>
+      <p class="sub">Each one is a model you just used, phrased the way an exam would phrase it.</p>
+      <div class="quiz" id="quizList"></div>
+      <p class="note" id="quizScore">Answer a question to start scoring.</p>
+    </div>
+    <div class="card">
+      <h2>How the models are built</h2>
+      <p class="sub">Nothing here is faked — these are the actual equations.</p>
+      <table>
+        <tbody>
+          <tr><td>Demand</td><td class="mono">Qd = a − b·P + d</td></tr>
+          <tr><td>Supply</td><td class="mono">Qs = c + e·P + s</td></tr>
+          <tr><td>Equilibrium</td><td class="mono">Qd = Qs</td></tr>
+          <tr><td>Tax wedge</td><td class="mono">Qd(Pb) = Qs(Ps), Pb − Ps = t</td></tr>
+          <tr><td>Incidence</td><td class="mono">buyer share = e/(b+e)</td></tr>
+          <tr><td>Opportunity cost</td><td class="mono">cloth = h<sub>cloth</sub>/h<sub>wine</sub> wine</td></tr>
+          <tr><td>Policy rule</td><td class="mono">r = r* + φ(π − π*)</td></tr>
+        </tbody>
+      </table>
+      <p class="note">Open the browser console if you want to inspect any of it — the whole page is one file
+      with no dependencies and no build step.</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  Economics Lab — built as a single static page, served by GitHub Pages. Models are teaching simplifications,
+  not forecasts.
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var val = function(id, fb){ var el = $(id); if (!el) return fb; var v = parseFloat(el.value); return isFinite(v) ? v : fb; };
+  var css = function(name){ return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); };
+  var fmt = function(n, d){ return (Math.round(n*Math.pow(10,d||0))/Math.pow(10,d||0)).toFixed(d||0); };
+
+  /* ---------- tabs ---------- */
+  var tabs = document.querySelectorAll('nav button');
+  Array.prototype.forEach.call(tabs, function(b){
+    b.addEventListener('click', function(){
+      Array.prototype.forEach.call(tabs, function(x){ x.setAttribute('aria-selected', x===b ? 'true':'false'); });
+      var secs = document.querySelectorAll('main section');
+      Array.prototype.forEach.call(secs, function(s){ s.classList.toggle('active', s.id===b.dataset.tab); });
+      drawAll();
+    });
+  });
+
+  /* ---------- canvas helper ---------- */
+  function plot(canvas, xmin, xmax, ymin, ymax, drawFn){
+    var ctx = canvas.getContext('2d');
+    var W = canvas.width, H = canvas.height;
+    var pad = {l:58, r:18, t:18, b:46};
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle = css('--panel2'); ctx.fillRect(0,0,W,H);
+    var X = function(x){ return pad.l + (x-xmin)/(xmax-xmin)*(W-pad.l-pad.r); };
+    var Y = function(y){ return H-pad.b - (y-ymin)/(ymax-ymin)*(H-pad.t-pad.b); };
+    // grid
+    ctx.strokeStyle = css('--line'); ctx.lineWidth = 1;
+    ctx.font = '11px ' + css('--mono'); ctx.fillStyle = css('--dim');
+    var gx = (xmax-xmin)/10, gy = (ymax-ymin)/8;
+    for (var i=0;i<=10;i++){
+      var x = xmin + i*gx;
+      ctx.beginPath(); ctx.moveTo(X(x), Y(ymin)); ctx.lineTo(X(x), Y(ymax)); ctx.stroke();
+      if (i%2===0){ ctx.textAlign='center'; ctx.fillText(fmt(x,0), X(x), H-pad.b+18); }
+    }
+    for (var j=0;j<=8;j++){
+      var y = ymin + j*gy;
+      ctx.beginPath(); ctx.moveTo(X(xmin), Y(y)); ctx.lineTo(X(xmax), Y(y)); ctx.stroke();
+      if (j%2===0){ ctx.textAlign='right'; ctx.fillText(fmt(y,0), pad.l-8, Y(y)+4); }
+    }
+    ctx.strokeStyle = css('--dim'); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(X(xmin), Y(ymin)); ctx.lineTo(X(xmax), Y(ymin)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(X(xmin), Y(ymin)); ctx.lineTo(X(xmin), Y(ymax)); ctx.stroke();
+    drawFn(ctx, X, Y);
+    return {ctx:ctx, X:X, Y:Y};
+  }
+  function line(ctx,X,Y,x1,y1,x2,y2,color,width,dash){
+    ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = width||2.5;
+    ctx.setLineDash(dash||[]); ctx.beginPath(); ctx.moveTo(X(x1),Y(y1)); ctx.lineTo(X(x2),Y(y2)); ctx.stroke(); ctx.restore();
+  }
+  function dot(ctx,X,Y,x,y,color,label){
+    ctx.save(); ctx.fillStyle = color; ctx.beginPath(); ctx.arc(X(x),Y(y),5.5,0,7); ctx.fill();
+    ctx.strokeStyle = css('--panel'); ctx.lineWidth = 2; ctx.stroke();
+    if (label){ ctx.fillStyle = css('--ink'); ctx.font='600 12px '+css('--mono'); ctx.textAlign='left';
+      ctx.fillText(label, X(x)+9, Y(y)-9); }
+    ctx.restore();
+  }
+  function area(ctx,X,Y,pts,color){
+    if (pts.length<2) return;
+    ctx.save(); ctx.fillStyle = color; ctx.globalAlpha = .28; ctx.beginPath();
+    ctx.moveTo(X(pts[0][0]), Y(pts[0][1]));
+    for (var i=1;i<pts.length;i++) ctx.lineTo(X(pts[i][0]), Y(pts[i][1]));
+    ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+  function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
+  function axisLabels(ctx){
+    ctx.save(); ctx.fillStyle=css('--dim'); ctx.font='11px '+css('--mono'); ctx.textAlign='left';
+    ctx.fillText('Q', 862, 506); ctx.fillText('P', 8, 30); ctx.restore();
+  }
+
+  /* ---------- 1. supply & demand ---------- */
+  function sdState(){
+    var d = val('sdDemand', 0), s = val('sdSupply', 0), steep = val('sdSlope', 100)/100;
+    // demand: P = (120 + d - Q)/1  scaled by steepness ; supply: P = 10 + s/2 + Q*0.7
+    var b = 1 * steep;              // demand slope |dP/dQ|
+    var e = 0.7;                    // supply slope dP/dQ
+    var a = 120 + d;                // demand intercept
+    var c = 10 + s/2;               // supply intercept
+    var Q = (a - c) / (b + e);
+    var P = c + e*Q;
+    var Q0 = (120 - 10)/(1*steep + e), P0 = 10 + e*Q0;
+    return {b:b,e:e,a:a,c:c,Q:Q,P:P,Q0:Q0,P0:P0,steep:steep,d:d,s:s};
+  }
+  function drawSD(){
+    var st = sdState();
+    var r = plot($('sdCanvas'), 0, 140, 0, 140, function(ctx,X,Y){
+      var qAt = function(P, sgn){ return sgn<0 ? (st.a - P)/st.b : (P - st.c)/st.e; };
+      // starting (dashed)
+      var b0 = 1*st.steep, c0 = 10;
+      line(ctx,X,Y, qAt(140, -1), 140, qAt(0,-1), 0, css('--blue'), 1.5, [6,5]);
+      line(ctx,X,Y, qAt(0, 1), 0, qAt(140,1), 140, css('--accent2'), 1.5, [6,5]);
+      // current
+      line(ctx,X,Y, qAt(140,-1), 140, qAt(0,-1), 0, css('--blue'), 3);
+      line(ctx,X,Y, qAt(0,1), 0, qAt(140,1), 140, css('--accent2'), 3);
+      // surplus areas
+      var pts=[];
+      for (var p=st.P; p<=140; p+=1) pts.push([ (st.a-p)/st.b, p ]);
+      area(ctx,X,Y, pts, css('--blue'));
+      var pts2=[];
+      for (var p2=0; p2<=st.P; p2+=1) pts2.push([ (p2-st.c)/st.e, p2 ]);
+      area(ctx,X,Y, pts2, css('--accent2'));
+      line(ctx,X,Y, st.Q, 0, st.Q, st.P, css('--accent'), 1.5, [3,4]);
+      line(ctx,X,Y, 0, st.P, st.Q, st.P, css('--accent'), 1.5, [3,4]);
+      dot(ctx,X,Y, st.Q, st.P, css('--accent'), 'E ('+fmt(st.P,1)+', '+fmt(st.Q,0)+')');
+      dot(ctx,X,Y, st.Q0, st.P0, css('--dim'));
+      axisLabels(ctx);
+    });
+    var cs = 0.5*(st.a - st.P)*st.Q, ps = 0.5*(st.P - st.c)*st.Q;
+    $('sdDemandOut').textContent = (st.d>0?'+':'') + st.d;
+    $('sdSupplyOut').textContent = (st.s>0?'+':'') + st.s;
+    $('sdSlopeOut').textContent = st.steep.toFixed(1);
+    $('sdPrice').textContent = fmt(st.P,1);
+    $('sdQty').textContent = fmt(st.Q,0);
+    $('sdCS').textContent = fmt(Math.max(cs,0),0);
+    $('sdPS').textContent = fmt(Math.max(ps,0),0);
+  }
+
+  /* ---------- 2. tax ---------- */
+  function drawTax(){
+    var t = val('tax', 0), ed = val('taxEd', 100)/100, es = val('taxEs', 100)/100;
+    var b = 1/ed, e = 0.7*es;           // slopes
+    var a = 120, c = 10;
+    var Q0 = (a-c)/(b+e), P0 = c + e*Q0;
+    var Q = (a - c - t)/(b + e);
+    var Pb = a - b*Q, Ps = c + e*Q;
+    $('taxOut').textContent = t;
+    $('taxEdOut').textContent = ed.toFixed(1);
+    $('taxEsOut').textContent = es.toFixed(1);
+    plot($('taxCanvas'), 0, 140, 0, 140, function(ctx,X,Y){
+      var qd = function(P){ return (a-P)/b; }, qs = function(P){ return (P-c)/e; };
+      line(ctx,X,Y, qd(140), 140, qd(0), 0, css('--blue'), 3);
+      line(ctx,X,Y, qs(0), 0, qs(140), 140, css('--accent2'), 3);
+      if (t > 0.01){
+        // tax revenue rectangle
+        area(ctx,X,Y, [[0,Pb],[Q,Pb],[Q,Ps],[0,Ps]], css('--blue'));
+        // dwl triangle
+        area(ctx,X,Y, [[Q,Ps],[Q0,P0],[Q,Pb]], css('--red'));
+        line(ctx,X,Y, 0, Pb, Q, Pb, css('--ink'), 1.5, [4,4]);
+        line(ctx,X,Y, 0, Ps, Q, Ps, css('--ink'), 1.5, [4,4]);
+        dot(ctx,X,Y, Q, Pb, css('--blue'), 'buyer '+fmt(Pb,1));
+        dot(ctx,X,Y, Q, Ps, css('--accent2'), 'seller '+fmt(Ps,1));
+      }
+      dot(ctx,X,Y, Q0, P0, css('--accent'), 'E ('+fmt(P0,1)+', '+fmt(Q0,0)+')');
+      axisLabels(ctx);
+    });
+    $('taxBuyer').textContent = t>0.01 ? fmt(Pb - P0, 2) : '0.00';
+    $('taxSeller').textContent = t>0.01 ? fmt(P0 - Ps, 2) : '0.00';
+    $('taxRev').textContent = t>0.01 ? fmt(Q*t, 0) : '0';
+    $('taxDwl').textContent = t>0.01 ? fmt(0.5*t*(Q0-Q), 0) : '0';
+  }
+
+  /* ---------- 3. price controls ---------- */
+  function drawPC(){
+    var lim = val('pc', 60);
+    var a = 120, c = 10, b = 1, e = 0.7;
+    var Q0 = (a-c)/(b+e), P0 = c + e*Q0;
+    $('pcOut').textContent = lim;
+    plot($('pcCanvas'), 0, 140, 0, 140, function(ctx,X,Y){
+      var qd = function(P){ return (a-P)/b; }, qs = function(P){ return (P-c)/e; };
+      line(ctx,X,Y, qd(140), 140, qd(0), 0, css('--blue'), 3);
+      line(ctx,X,Y, qs(0), 0, qs(140), 140, css('--accent2'), 3);
+      var binding = Math.abs(lim - P0) > 0.5;
+      line(ctx,X,Y, 0, lim, 140, lim, css('--ink'), 2, binding?[]:[6,5]);
+      if (lim < P0 - 0.5){
+        var qdL = qd(lim), qsL = qs(lim);
+        area(ctx,X,Y, [[Math.min(qdL,qsL),lim],[Math.max(qdL,qsL),lim],[Math.max(qdL,qsL),P0],[Math.min(qdL,qsL),P0]], css('--red'));
+        line(ctx,X,Y, qdL, lim, qdL, P0, css('--red'), 1.5, [3,3]);
+        line(ctx,X,Y, qsL, lim, qsL, P0, css('--red'), 1.5, [3,3]);
+        dot(ctx,X,Y, qsL, lim, css('--red'), 'shortage '+fmt(qdL-qsL,0));
+        $('pcShort').textContent = fmt(qdL-qsL,0);
+        $('pcSurplus').textContent = '0';
+        $('pcQty').textContent = fmt(qsL,0);
+      } else if (lim > P0 + 0.5){
+        var qdH = qd(lim), qsH = qs(lim);
+        area(ctx,X,Y, [[qdH,lim],[qsH,lim],[qsH,P0],[qdH,P0]], css('--green'));
+        dot(ctx,X,Y, qdH, lim, css('--green'), 'surplus '+fmt(qsH-qdH,0));
+        $('pcSurplus').textContent = fmt(qsH-qdH,0);
+        $('pcShort').textContent = '0';
+        $('pcQty').textContent = fmt(qdH,0);
+      } else {
+        $('pcShort').textContent = '0'; $('pcSurplus').textContent = '0';
+        $('pcQty').textContent = fmt(Q0,0);
+      }
+      dot(ctx,X,Y, Q0, P0, css('--accent'), 'market '+fmt(P0,1));
+      axisLabels(ctx);
+    });
+    $('pcMarket').textContent = fmt(P0,1);
+  }
+
+  /* ---------- 4. comparative advantage ---------- */
+  function drawTrade(){
+    var nc = val('tNc', 2), nw = val('tNw', 4), sc = val('tSc', 6), sw = val('tSw', 3), H = val('tH', 60);
+    $('tNcOut').textContent = nc; $('tNwOut').textContent = nw;
+    $('tScOut').textContent = sc; $('tSwOut').textContent = sw; $('tHOut').textContent = H;
+    var maxC = H/Math.min(nc,sc), maxW = H/Math.min(nw,sw);
+    var lim = Math.max(maxC, maxW)*1.1;
+    plot($('tradeCanvas'), 0, lim, 0, lim, function(ctx,X,Y){
+      // North PPF
+      var nC = H/nc, nW = H/nw, sC = H/sc, sW = H/sw;
+      line(ctx,X,Y, 0, nW, nC, 0, css('--blue'), 3);
+      line(ctx,X,Y, 0, sW, sC, 0, css('--accent2'), 3);
+      area(ctx,X,Y, [[0,0],[nC,0],[0,nW]], css('--blue'));
+      area(ctx,X,Y, [[0,0],[sC,0],[0,sW]], css('--accent2'));
+      ctx.save(); ctx.font='600 12px '+css('--mono'); ctx.fillStyle=css('--blue');
+      ctx.fillText('North', X(nC*0.62)+6, Y(nW*0.3)); ctx.fillStyle=css('--accent2');
+      ctx.fillText('South', X(sC*0.62)+6, Y(sW*0.3));
+      ctx.fillStyle=css('--dim'); ctx.font='11px '+css('--mono');
+      ctx.fillText('cloth', 820, 400); ctx.fillText('wine', 40, 24); ctx.restore();
+    });
+    var nOCc = nw/nc, nOCw = nc/nw, sOCc = sw/sc, sOCw = sc/sw;
+    var rows = [
+      ['Cloth', nc+' h', sc+' h', fmt(nOCc,2)+' wine', fmt(sOCc,2)+' wine'],
+      ['Wine', nw+' h', sw+' h', fmt(nOCw,2)+' cloth', fmt(sOCw,2)+' cloth']
+    ];
+    $('tradeTable').innerHTML = rows.map(function(r){
+      return '<tr><td>'+r[0]+'</td><td class="mono">'+r[1]+'</td><td class="mono">'+r[2]+
+             '</td><td class="mono">'+r[3]+'</td><td class="mono">'+r[4]+'</td></tr>';
+    }).join('');
+    var nGood = nOCc < sOCc ? 'Cloth' : 'Wine';
+    var sGood = nOCc < sOCc ? 'Wine' : 'Cloth';
+    $('tNorth').textContent = nGood;
+    $('tSouth').textContent = sGood;
+    var tradeC = nGood==='Cloth' ? H/nc : H/sc, tradeW = nGood==='Cloth' ? H/sw : H/nw;
+    var noC = H/(nc+sc)*0 + (H/2)/nc + (H/2)/sc, noW = (H/2)/nw + (H/2)/sw;
+    $('tTrade').textContent = fmt(tradeC,1)+' cloth · '+fmt(tradeW,1)+' wine';
+    $('tNoTrade').textContent = fmt(noC,1)+' cloth · '+fmt(noW,1)+' wine';
+  }
+
+  /* ---------- 5. money ---------- */
+  var moneyState = null;
+  function resetMoney(){
+    moneyState = {t:[], pi:[], gap:[], rate:[], shockLeft:0, shockSize:0, running:false, peak:0, settle:null};
+    for (var i=0;i<40;i++){ moneyState.t.push(i); moneyState.pi.push(0); moneyState.gap.push(0); moneyState.rate.push(2); }
+    drawMoney();
+  }
+  function stepMoney(){
+    var S = moneyState;
+    var resp = val('mResp', 1.5), pers = val('mPers', 0.7);
+    var shock = 0;
+    if (S.shockLeft > 0){ shock = S.shockSize; S.shockLeft--; }
+    var gapPrev = S.gap[S.gap.length-1], piPrev = S.pi[S.pi.length-1];
+    var rate = 2 + resp*(piPrev - 2);
+    var gap = 0.7*gapPrev + shock - 0.5*(rate - 2);
+    var pi = pers*piPrev + 0.45*gap + (Math.random()-0.5)*0.15;
+    S.t.push(S.t[S.t.length-1]+1); S.pi.push(pi); S.gap.push(gap); S.rate.push(rate);
+    if (S.t.length > 40){ S.t.shift(); S.pi.shift(); S.gap.shift(); S.rate.shift(); }
+    S.peak = Math.max(S.peak, Math.abs(pi));
+    if (S.settle===null && Math.abs(pi) < 0.4 && Math.abs(gap) < 0.4 && S.shockLeft===0) S.settle = S.t[S.t.length-1];
+    drawMoney();
+  }
+  function drawMoney(){
+    var S = moneyState; if (!S) return;
+    var lo = -6, hi = 8;
+    plot($('moneyCanvas'), 0, 40, lo, hi, function(ctx,X,Y){
+      line(ctx,X,Y, 0, 0, 40, 0, css('--line'), 1.5);
+      line(ctx,X,Y, 0, 2, 40, 2, css('--dim'), 1, [4,4]);
+      var series = [[S.pi, css('--accent')], [S.gap, css('--blue')], [S.rate, css('--accent2')]];
+      series.forEach(function(s){
+        ctx.save(); ctx.strokeStyle = s[1]; ctx.lineWidth = 2.4; ctx.beginPath();
+        for (var i=0;i<s[0].length;i++){
+          var x = S.t[i], y = clamp(s[0][i], lo, hi);
+          if (i===0) ctx.moveTo(X(x),Y(y)); else ctx.lineTo(X(x),Y(y));
+        }
+        ctx.stroke(); ctx.restore();
+      });
+      ctx.save(); ctx.fillStyle=css('--dim'); ctx.font='11px '+css('--mono');
+      ctx.fillText('period', 820, 430); ctx.fillText('%', 34, 24); ctx.restore();
+    });
+    $('mInfl').textContent = fmt(S.pi[S.pi.length-1],1)+'%';
+    $('mGap').textContent = fmt(S.gap[S.gap.length-1],1)+'%';
+    $('mPeak').textContent = fmt(S.peak,1)+'%';
+    $('mSettle').textContent = S.settle===null ? '—' : S.settle+' periods';
+  }
+  var moneyTimer = null;
+  $('mRun').addEventListener('click', function(){
+    var b = $('mRun');
+    if (moneyTimer){ clearInterval(moneyTimer); moneyTimer = null; b.setAttribute('aria-pressed','false'); b.textContent='Run simulation'; return; }
+    b.setAttribute('aria-pressed','true'); b.textContent = 'Pause';
+    moneyTimer = setInterval(stepMoney, 130);
+  });
+  $('mShockNow').addEventListener('click', function(){
+    moneyState.shockSize = val('mShock', 2); moneyState.shockLeft = 3;
+    moneyState.peak = 0; moneyState.settle = null;
+  });
+  $('mReset').addEventListener('click', function(){
+    if (moneyTimer){ clearInterval(moneyTimer); moneyTimer = null; $('mRun').setAttribute('aria-pressed','false'); $('mRun').textContent='Run simulation'; }
+    resetMoney();
+  });
+
+  /* ---------- quiz ---------- */
+  var QUESTIONS = [
+    { q:'A new study says coffee is good for you, so demand rises. What happens to price and quantity?',
+      a:['Price up, quantity up','Price up, quantity down','Price down, quantity up','Nothing changes'], c:0,
+      e:'Demand shifts right along an upward-sloping supply curve: both rise.' },
+    { q:'A tax is placed on a good with very elastic demand and inelastic supply. Who bears most of it?',
+      a:['Buyers','Sellers','Split evenly','Nobody — it disappears'], c:1,
+      e:'Elastic demand means buyers can walk away, so the burden lands on sellers.' },
+    { q:'Rent control sets a legal maximum below the market rent. The result is:',
+      a:['A surplus of apartments','A shortage of apartments','No effect at all','Lower demand'], c:1,
+      e:'A binding price ceiling below equilibrium creates excess demand — a shortage.' },
+    { q:'North needs 2 hours per cloth and 4 per wine; South needs 6 per cloth and 3 per wine. Who has comparative advantage in cloth?',
+      a:['North','South','Both','Neither'], c:0,
+      e:'North gives up 0.5 wine per cloth; South gives up 2. North has the lower opportunity cost.' },
+    { q:'The central bank responds more aggressively to inflation. In the short run you should expect:',
+      a:['Higher inflation and higher output','Lower inflation and a sharper output fall','No change','Higher inflation and lower output'], c:1,
+      e:'A stronger policy response trades a deeper output gap for faster disinflation.' },
+    { q:'A price floor set above the equilibrium price causes:',
+      a:['A shortage','A surplus','An increase in quantity demanded','A deadweight gain'], c:1,
+      e:'Above equilibrium, supply exceeds demand — think farm price supports or a high minimum wage.' }
+  ];
+  var answered = {}, correct = 0;
+  function buildQuiz(){
+    $('quizList').innerHTML = QUESTIONS.map(function(q, i){
+      return '<div class="q" data-i="'+i+'"><p><b>'+(i+1)+'.</b> '+q.q+'</p>' +
+        q.a.map(function(a,j){ return '<button data-j="'+j+'">'+a+'</button>'; }).join('') + '</div>';
+    }).join('');
+    Array.prototype.forEach.call(document.querySelectorAll('.q'), function(node){
+      node.addEventListener('click', function(ev){
+        var btn = ev.target.closest('button'); if (!btn) return;
+        var i = +node.dataset.i, j = +btn.dataset.j;
+        if (answered[i] !== undefined) return;
+        answered[i] = (j === QUESTIONS[i].c);
+        Array.prototype.forEach.call(node.querySelectorAll('button'), function(b){
+          var bj = +b.dataset.j;
+          if (bj === QUESTIONS[i].c) b.classList.add('ok');
+          else if (bj === j) b.classList.add('bad');
+        });
+        var note = document.createElement('p');
+        note.style.cssText = 'font-size:12.5px;color:var(--dim);margin:6px 0 0';
+        note.textContent = QUESTIONS[i].e;
+        node.appendChild(note);
+        if (answered[i]) correct++;
+        var done = Object.keys(answered).length;
+        $('quizScore').textContent = done + ' of ' + QUESTIONS.length + ' answered · ' + correct +
+          ' correct' + (done === QUESTIONS.length ? ' — done. Run a model again and try the numbers yourself.' : '');
+      });
+    });
+  }
+
+  /* ---------- wiring ---------- */
+  function bind(id, fn){
+    var el = $(id); if (!el) return;
+    el.addEventListener('input', fn); el.addEventListener('change', fn);
+  }
+  function drawAll(){ drawSD(); drawTax(); drawPC(); drawTrade(); drawMoney(); }
+  ['sdDemand','sdSupply','sdSlope'].forEach(function(id){ bind(id, drawSD); });
+  ['tax','taxEd','taxEs'].forEach(function(id){ bind(id, drawTax); });
+  bind('pc', drawPC);
+  ['tNc','tNw','tSc','tSw','tH'].forEach(function(id){ bind(id, drawTrade); });
+  ['mShock','mResp','mPers'].forEach(function(id){ bind(id, function(){ $('mShockOut').textContent = val('mShock',2).toFixed(1);
+    $('mRespOut').textContent = val('mResp',1.5).toFixed(1); $('mPersOut').textContent = val('mPers',0.7).toFixed(2); }); });
+
+  function syncLabels(){
+    $('sdDemandOut').textContent = (val('sdDemand',0)>0?'+':'') + val('sdDemand',0);
+    $('sdSupplyOut').textContent = (val('sdSupply',0)>0?'+':'') + val('sdSupply',0);
+    $('sdSlopeOut').textContent = (val('sdSlope',100)/100).toFixed(1);
+    $('taxOut').textContent = val('tax',0);
+    $('taxEdOut').textContent = (val('taxEd',100)/100).toFixed(1);
+    $('taxEsOut').textContent = (val('taxEs',100)/100).toFixed(1);
+    $('pcOut').textContent = val('pc',60);
+    $('tNcOut').textContent = val('tNc',2); $('tNwOut').textContent = val('tNw',4);
+    $('tScOut').textContent = val('tSc',6); $('tSwOut').textContent = val('tSw',3);
+    $('tHOut').textContent = val('tH',60);
+    $('mShockOut').textContent = val('mShock',2).toFixed(1);
+    $('mRespOut').textContent = val('mResp',1.5).toFixed(1);
+    $('mPersOut').textContent = val('mPers',0.7).toFixed(2);
+  }
+  buildQuiz();
+  syncLabels();
+  resetMoney();
+  drawAll();
+  window.addEventListener('resize', drawAll);
+  if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches === null) drawAll();
+  window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', drawAll);
+})();
+</script>
+</body>
+</html>
